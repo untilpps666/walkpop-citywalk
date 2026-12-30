@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WalkPop 城市漫游局 · CityWalk 路线生成器</title>
+<meta name="description" content="Pick a vibe, get a shareable CityWalk route in 30 seconds.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#211d33;--mut:#6f6a85;--bg:#fff6e9;--card:#fffdf8;--coral:#ff5d47;--teal:#00a99a;--yel:#ffc93c;--vio:#7c5cff;--pink:#ff7ab8;--line:#ead9c2;--sh:0 10px 0 rgba(33,29,51,.08),0 24px 48px rgba(120,72,20,.14)}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;color:var(--ink);background:
+ radial-gradient(circle at 8% 4%,rgba(255,201,60,.35),transparent 26rem),
+ radial-gradient(circle at 96% 12%,rgba(255,122,184,.28),transparent 24rem),
+ radial-gradient(rgba(33,29,51,.09) 1.2px,transparent 1.3px) 0 0/26px 26px,var(--bg)}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 20px 56px}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;letter-spacing:.2px}
+.pin{width:42px;height:42px;border-radius:14px 14px 14px 4px;background:linear-gradient(135deg,var(--coral),var(--pink));display:grid;place-items:center;color:#fff;font-size:22px;transform:rotate(-6deg);box-shadow:0 8px 18px rgba(255,93,71,.35)}
+.logo small{display:block;font-size:11px;color:var(--mut);font-weight:700;letter-spacing:2px}
+.navsp{flex:1}
+.chip{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;box-shadow:3px 3px 0 var(--ink)}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
+.switch button{width:48px;height:27px;border-radius:999px;border:2px solid var(--ink);background:#fff;position:relative;padding:0}
+.switch button::after{content:"";position:absolute;top:2px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);transition:transform .2s}
+.switch button.on{background:var(--teal)}
+.switch button.on::after{transform:translateX(20px);background:#fff}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:end;margin:34px 0 22px}
+h1{font-size:clamp(38px,5.6vw,68px);line-height:1.04;margin:0;font-weight:950;letter-spacing:-.5px}
+h1 .hl{background:linear-gradient(transparent 58%,var(--yel) 58%);padding:0 4px}
+h1 .coral{color:var(--coral)}
+.hero p{color:#4c4763;font-size:17px;line-height:1.65;margin:16px 0 0;max-width:620px}
+.hero-side{background:var(--ink);color:#fff;border-radius:24px;padding:18px 20px;box-shadow:var(--sh);transform:rotate(1.2deg)}
+.hero-side b{color:var(--yel)}
+.hero-side p{color:#ddd8f2;font-size:14px;margin:6px 0 0}
+.examples{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.examples button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:9px 15px;font-weight:850;box-shadow:3px 3px 0 var(--ink);transition:transform .15s}
+.examples button:hover{transform:translate(-1px,-2px)}
+.examples button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:26px;box-shadow:var(--sh);padding:22px}
+.card h2{margin:0 0 4px;font-size:20px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 16px;line-height:1.5}
+label.lab{display:block;font-weight:900;font-size:14px;margin:18px 0 9px}
+label.lab:first-of-type{margin-top:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button{border:2px solid #d9cdb4;background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;color:#4c4763;transition:all .15s}
+.pills button.sel{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 rgba(33,29,51,.25)}
+.vibes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.vibes button{text-align:left;border:2px solid #e4d7bd;background:#fff;border-radius:16px;padding:11px 12px;transition:all .15s}
+.vibes button b{display:block;font-size:15px}
+.vibes button span{font-size:12px;color:var(--mut)}
+.vibes button.sel{border-color:var(--ink);background:#fff3d6;box-shadow:4px 4px 0 var(--yel)}
+.seg{display:flex;background:#f3e8d2;border:2px solid var(--ink);border-radius:999px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 4px;font-weight:850;color:#6a6480;font-size:14px}
+.seg button.sel{background:var(--coral);color:#fff;box-shadow:0 4px 10px rgba(255,93,71,.35)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select{width:100%;padding:11px 12px;border:2px solid #d9cdb4;border-radius:14px;background:#fff;font:inherit;font-weight:700;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--coral);height:28px}
+.rangeval{font-weight:900;color:var(--coral)}
+.togglerow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:2px dashed #d9cdb4;border-radius:16px;padding:12px 14px;margin-top:16px}
+.togglerow b{font-size:14px}.togglerow span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.bigbtn{width:100%;margin-top:20px;border:2px solid var(--ink);border-radius:18px;padding:16px;background:linear-gradient(120deg,var(--coral),var(--pink));color:#fff;font-size:18px;font-weight:950;box-shadow:0 6px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.bigbtn:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--ink)}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.ghostbtn{width:100%;margin-top:10px;border:2px solid var(--ink);border-radius:18px;padding:12px;background:#fff;font-weight:900;box-shadow:0 4px 0 var(--ink)}
+.ghostbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+/* route */
+.routecard{overflow:hidden;padding:0}
+.routehead{position:relative;color:#fff;padding:26px 26px 20px;background:linear-gradient(125deg,#ff5d47,#ff7ab8 55%,#7c5cff);overflow:hidden}
+.routehead::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.35) 1.4px,transparent 1.5px) 0 0/22px 22px;opacity:.5}
+.routehead::after{content:"◎";position:absolute;right:6px;top:-46px;font-size:190px;font-weight:950;color:rgba(255,255,255,.20);line-height:1;pointer-events:none}
+.routehead>*{position:relative;z-index:1}
+.kicker{font-size:12px;font-weight:900;letter-spacing:3px;opacity:.92}
+.routetitle{font-size:clamp(26px,3.4vw,38px);font-weight:950;line-height:1.15;margin:8px 0 6px;text-shadow:0 3px 14px rgba(0,0,0,.18)}
+.routesub{font-size:14px;opacity:.95;line-height:1.55;max-width:640px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.stat{background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.55);border-radius:16px;padding:10px 12px;backdrop-filter:blur(3px)}
+.stat b{display:block;font-size:21px}
+.stat span{font-size:12px;opacity:.92;font-weight:700}
+.timeline{padding:22px 26px 8px;position:relative}
+.timeline::before{content:"";position:absolute;left:44px;top:34px;bottom:34px;border-left:3px dashed #e5cfa8}
+.stop{display:grid;grid-template-columns:38px 1fr;gap:14px;position:relative;padding:0 0 18px}
+.num{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:950;border:3px solid #fff;box-shadow:0 5px 12px rgba(33,29,51,.25);z-index:1}
+.stop:nth-child(3n+1) .num{background:var(--coral)}
+.stop:nth-child(3n+2) .num{background:var(--teal)}
+.stop:nth-child(3n) .num{background:var(--vio)}
+.stopbody{background:#fff;border:2px solid #eee0c6;border-radius:18px;padding:13px 15px;transition:border-color .15s,transform .15s}
+.stopbody:hover{border-color:var(--ink);transform:translateX(2px)}
+.stop.locked .stopbody{border-color:var(--yel);background:#fffaf0}
+.stophead{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.time{font-weight:950;color:var(--coral);font-variant-numeric:tabular-nums}
+.stopname{font-size:18px;font-weight:950}
+.area{font-size:12px;color:var(--mut);font-weight:700}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+.tag{font-size:11.5px;font-weight:850;background:#f3ecff;color:#5b45c9;border-radius:999px;padding:3px 9px}
+.tag.food{background:#ffe9e4;color:#c73e26}.tag.photo{background:#fff3cf;color:#8a6500}.tag.night{background:#e4e9ff;color:#3348b8}.tag.chill{background:#dcf5ef;color:#00796c}.tag.hidden{background:#ffe4f1;color:#b02a72}.tag.history{background:#efe4d2;color:#7a5518}
+.stopdesc{font-size:14px;line-height:1.6;color:#45405c;margin:2px 0}
+.tip{font-size:13px;color:#00796c;font-weight:750;margin-top:5px;line-height:1.5}
+.stopfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--mut);font-weight:750}
+.stopfoot .sp{flex:1}
+.minibtn{border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:850}
+.minibtn.on{background:var(--yel)}
+.walkline{font-size:12px;color:#a08b62;font-weight:800;padding:0 0 14px 52px}
+.budget{padding:6px 26px 4px}
+.budget h3{margin:8px 0 10px;font-size:16px}
+.bbar{display:grid;grid-template-columns:86px 1fr 64px;align-items:center;gap:10px;font-size:13px;font-weight:800;margin:7px 0}
+.track{height:14px;background:#f1e5cd;border-radius:999px;overflow:hidden;border:1.5px solid #e2d0ab}
+.fill{height:100%;border-radius:999px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;padding:16px 26px 24px}
+.actions button{border:2px solid var(--ink);border-radius:16px;padding:13px 8px;font-weight:950;background:#fff;box-shadow:0 4px 0 var(--ink)}
+.actions button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.actions .primary{background:var(--ink);color:var(--yel)}
+/* below */
+.below{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-top:22px}
+.searchrow{display:flex;gap:10px;margin:4px 0 14px}
+.searchrow input{flex:1;padding:11px 14px;border:2px solid #d9cdb4;border-radius:14px;font:inherit;background:#fff;min-width:0}
+.savedgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.saved{border:2px solid #eee0c6;background:#fff;border-radius:18px;padding:14px}
+.saved b{font-size:15px;line-height:1.4;display:block}
+.saved p{font-size:12.5px;color:var(--mut);margin:6px 0 10px;line-height:1.55}
+.saved .ops{display:flex;gap:7px}
+.empty{border:2px dashed #d9cdb4;border-radius:18px;padding:26px;text-align:center;color:var(--mut);line-height:1.7;font-size:14px}
+.pro{background:linear-gradient(150deg,#211d33,#3b2d6e);color:#fff;border-color:var(--ink)}
+.pro h2{color:var(--yel)}
+.pro .sub{color:#cfc8ee}
+.pro ul{margin:0;padding:0;list-style:none;line-height:2.05;font-size:14.5px;font-weight:700}
+.pro .price{font-size:30px;font-weight:950;margin:12px 0 2px}
+.pro .price span{font-size:13px;color:#cfc8ee;font-weight:700}
+.pro button{width:100%;margin-top:14px;border:2px solid var(--yel);background:var(--yel);color:var(--ink);border-radius:16px;padding:13px;font-weight:950}
+footer{color:var(--mut);font-size:12.5px;line-height:1.8;margin-top:26px;text-align:center}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:13px 20px;border-radius:999px;font-weight:850;font-size:14px;box-shadow:0 16px 36px rgba(0,0,0,.3);opacity:0;transition:all .3s;z-index:50;max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:translateY(10px)}to{transform:none}}
+.floaty{animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:rotate(1.2deg) translateY(0)}50%{transform:rotate(1.2deg) translateY(-5px)}}
+body.smooth *,body.smooth *::before,body.smooth *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:920px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.below{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.actions{grid-template-columns:1fr}.savedgrid{grid-template-columns:1fr}.timeline{padding:18px 16px 4px}.timeline::before{left:34px}.budget,.actions{padding-left:16px;padding-right:16px}.routehead{padding:22px 18px 18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo"><div class="pin">◎</div><div>WalkPop 城市漫游局<small>CITYWALK ROUTE MAKER</small></div></div>
+  <div class="navsp"></div>
+  <div class="chip" id="fpsChip">FPS --</div>
+  <div class="chip" id="savedChip">我的路线 0</div>
+  <div class="switch">流畅模式 <button id="smoothBtn" aria-label="切换流畅模式"></button></div>
+</nav>
+
+<section class="hero">
+  <div>
+    <h1>元旦别宅家，<br>抽一条<span class="hl">城市漫游</span><span class="coral">路线</span></h1>
+    <p>选城市、选氛围，30 秒拼出一条能走、能吃、能出片的 CityWalk。每一站都能锁定或换掉，最后导出海报发朋友圈——朋友问链接，就是它传播的方式。</p>
+    <div class="examples">
+      <button data-ex="0">示例：东莞石龙老城</button>
+      <button data-ex="1">示例：广州美食扫街</button>
+      <button data-ex="2">示例：成都夜景微醺</button>
+    </div>
+  </div>
+  <div class="hero-side floaty">
+    <b>今日玩法 · 元旦特辑</b>
+    <p>8 座城市 × 6 种氛围 × 半天到一整天。花费和步行都是估算，出发前请再核对各站营业时间；路线只存在你自己的浏览器里。</p>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="card" aria-label="路线设置">
+    <h2>① 拼你的路线</h2>
+    <p class="sub">不用做攻略，选完点生成。不满意的站单独换，喜欢的站先锁定。</p>
+
+    <label class="lab">去哪座城？</label>
+    <div class="pills" id="cityPills"></div>
+
+    <label class="lab">今天什么氛围？</label>
+    <div class="vibes" id="vibeBox"></div>
+
+    <label class="lab">走多久？</label>
+    <div class="seg" id="durSeg">
+      <button data-n="4">半天 · 4 站</button>
+      <button data-n="5" class="sel">大半天 · 5 站</button>
+      <button data-n="6">一整天 · 6 站</button>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label class="lab">几点出发？</label>
+        <select id="startSel">
+          <option value="9">09:00 早起派</option>
+          <option value="10" selected>10:00 刚刚好</option>
+          <option value="13">13:00 睡到自然醒</option>
+          <option value="15">15:00 傍晚出发</option>
+          <option value="17">17:00 只看夜景</option>
+        </select>
+      </div>
+      <div>
+        <label class="lab">和谁去？</label>
+        <select id="whoSel">
+          <option>一个人放空</option>
+          <option selected>和朋友</option>
+          <option>和对象约会</option>
+          <option>带爸妈</option>
+          <option>带娃</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="lab">人均预算上限 <span class="rangeval" id="budgetVal">¥200</span></label>
+    <input type="range" id="budgetRange" min="50" max="500" step="10" value="200">
+
+    <div class="togglerow">
+      <div><b>避开人挤人</b><span>优先小众站，热门站降权</span></div>
+      <div class="switch"><button id="crowdBtn" aria-label="避开人挤人"></button></div>
+    </div>
+
+    <button class="bigbtn" id="genBtn">生成我的漫游路线 →</button>
+    <button class="ghostbtn" id="diceBtn">🎲 随机惊喜：城市和氛围都替我选</button>
+  </section>
+
+  <section class="card routecard" aria-label="路线结果">
+    <div class="routehead" id="routeHead">
+      <div class="kicker" id="routeKicker">WALKPOP · 元旦漫游</div>
+      <div class="routetitle" id="routeTitle">你的路线马上就来</div>
+      <div class="routesub" id="routeSub">选好左边，点生成。</div>
+      <div class="stats">
+        <div class="stat"><b id="stPhoto">--</b><span>出片指数 /10</span></div>
+        <div class="stat"><b id="stWalk">--</b><span>预计步行 km</span></div>
+        <div class="stat"><b id="stCost">--</b><span>人均估算 ¥</span></div>
+        <div class="stat"><b id="stCrowd">--</b><span>人流热度 /10</span></div>
+      </div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="budget">
+      <h3>钱花在哪（人均估算）</h3>
+      <div id="budgetBars"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="exportBtn">导出海报 PNG</button>
+      <button id="copyBtn">复制小红书文案</button>
+      <button id="saveBtn">保存这条路线</button>
+    </div>
+  </section>
+</div>
+
+<div class="below">
+  <section class="card">
+    <h2>② 我的路线收藏</h2>
+    <p class="sub" id="savedStats">还没保存过路线。生成一条顺眼的，点「保存这条路线」。</p>
+    <div class="searchrow"><input id="searchInput" placeholder="搜城市 / 氛围 / 站名…"></div>
+    <div class="savedgrid" id="savedGrid"></div>
+  </section>
+  <section class="card pro">
+    <h2>WalkPop Pro（规划中）</h2>
+    <p class="sub">免费版靠海报底部的品牌字传播；Pro 卖的是更深的城市内容。</p>
+    <ul>
+      <li>✓ 30+ 城市深度路线包（含小众机位）</li>
+      <li>✓ 离线地图与一键导航串联</li>
+      <li>✓ 多人投票选站、约会双人版</li>
+      <li>✓ 海报去品牌字 + 节日主题包</li>
+    </ul>
+    <div class="price">¥19.9 <span>/ 一次性 · 定价假设，未开售</span></div>
+    <button id="proBtn">我想用 Pro，点一下表态</button>
+  </section>
+</div>
+
+<footer>WalkPop v1.0 · 单文件零依赖 · 路线与收藏只存本机浏览器 · 站点花费/时长为经验估算，出发前请核对营业时间与预约要求 · MIT License</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* 数据：[站名, 区域, 标签, 人均估算¥, 停留分钟, 出片1-10, 人流1-10, 一句话, 小提示] */
+var CATS={photo:"出片",food:"美食",history:"老城故事",night:"夜景",chill:"放空",hidden:"小众"};
+var CITIES=[
+{name:"东莞",en:"DONGGUAN",grad:"linear-gradient(125deg,#ff5d47,#ff9a3c 55%,#ffc93c)",tag:"骑楼老街与湖畔晚风，一半烟火一半松弛",spots:[
+["石龙中山路骑楼","石龙镇",["history","photo","food"],40,70,9,4,"百年骑楼连成一条街，老字号小吃藏在廊柱下。","傍晚光线最温柔，顺路吃一碗牛杂。"],
+["石龙华南大桥","石龙镇",["night","photo"],0,40,9,3,"站在桥上看东江与小镇灯火，晚风把烦恼吹走一半。","日落后半小时来，蓝调时刻最出片。"],
+["可园","莞城",["history","chill"],8,60,8,5,"岭南四大名园之一，小而精，亭台水榭一步一景。","周二闭馆，出发前确认开放。"],
+["振华路老街","莞城",["history","food","hidden"],35,60,8,4,"莞城最有生活气的老街，烧鹅濑粉和旧骑楼都在这。","午饭点来，跟着本地人排队准没错。"],
+["33小镇","东城",["photo","food","chill"],60,80,8,6,"旧厂房改的文创街区，咖啡、展览和涂鸦墙扎堆。","下午茶时段人最少，墙面随便拍。"],
+["旗峰公园","东城",["chill","photo"],0,70,7,5,"爬上旗峰看东莞天际线，山脚的黄旗观音古寺很安静。","带水，登顶约半小时，量力而行。"],
+["松山湖湖畔","松山湖",["chill","photo"],30,100,9,6,"湖水、草坪和欧式建筑倒影，像走进明信片。","租辆单车环湖一段，傍晚光影最佳。"],
+["南社明清古村","茶山镇",["history","hidden","photo"],30,90,9,3,"完整的明清古村落，祠堂巷陌保存得惊人地好。","工作日几乎包场，穿素色衣服更出片。"],
+["下坝坊","万江",["night","food"],70,80,8,6,"东江边的文艺酒吧街，夜里灯火倒映在水面上。","适合收尾小酌，留意末班公交。"],
+["岭南美术馆","莞城",["chill","hidden"],0,60,7,3,"免费看展的好去处，建筑本身就是一件作品。","凭身份证入馆，周一闭馆。"]]},
+{name:"广州",en:"GUANGZHOU",grad:"linear-gradient(125deg,#ff5d47,#ff7ab8 55%,#7c5cff)",tag:"西关烟火与珠江晚风，老广的快乐很具体",spots:[
+["永庆坊","荔湾",["history","photo","food"],50,90,9,8,"西关骑楼、粤剧博物馆和月亮桥，老城新生的代表作。","月亮桥亮灯后去拍，人少一半。"],
+["西华路美食街","荔湾",["food","hidden"],45,70,6,7,"本地人私藏的美食一条街，肠粉牛杂糖水轮着来。","空腹来，两个人分着吃能多试几家。"],
+["沙面岛","荔湾",["photo","history","chill"],20,70,9,6,"欧式建筑群与大榕树，像一座安静的露天博物馆。","上午光线穿过树叶，拍人像绝了。"],
+["陈家祠","荔湾",["history","photo"],10,60,9,7,"岭南建筑工艺的天花板，砖雕木雕看到眼花。","需预约，预留排队时间。"],
+["东山口","越秀",["photo","chill","hidden"],55,80,9,7,"红砖洋楼、潮牌小店和咖啡馆，年轻人的精神老家。","庙前西街慢慢逛，别只打卡一面墙。"],
+["圣心大教堂","越秀",["photo","history"],0,40,9,6,"全石结构哥特教堂，彩色玻璃窗美得不真实。","留意开放时段，弥撒期间不参观。"],
+["北京路与大佛寺","越秀",["night","food","photo"],50,80,9,9,"千年古道遗址上逛街，拐角就是金碧辉煌的大佛寺。","大佛寺夜景像千与千寻，19点后拍。"],
+["海心桥","海珠",["night","photo"],0,50,10,8,"站在珠江中央看广州塔，城市中轴线一览无余。","需提前预约上桥名额。"],
+["太古仓码头","海珠",["night","chill","food"],80,80,8,6,"旧码头仓库改的江边餐吧街，日落和夜景都好看。","选靠江的座位，提前订。"],
+["荔湾湖公园","荔湾",["chill","history"],15,60,7,5,"西关人的后花园，湖边喝早茶听粤曲。","清晨来，能看到最真实的老广生活。"]]},
+{name:"深圳",en:"SHENZHEN",grad:"linear-gradient(125deg,#00a99a,#00b4d8 55%,#7c5cff)",tag:"海风、古城与摩天轮，年轻城市的松弛感",spots:[
+["南头古城","南山",["history","photo","food"],45,90,9,7,"近1700年历史的古城，被改造成文艺街区。","主街之外的小巷更好逛。"],
+["华侨城创意文化园","南山",["photo","chill","hidden"],40,80,8,6,"旧厂房里的展览、市集和独立咖啡馆。","周末常有市集，提前看活动排期。"],
+["蛇口老街","南山",["food","hidden"],50,70,6,6,"深圳老饕的食堂，糖水、烧腊、海鲜大排档。","傍晚来，从糖水吃到夜宵。"],
+["海上世界","南山",["night","photo","food"],70,80,9,7,"明华轮停在广场中央，音乐喷泉与海风一起营业。","喷泉场次提前查，站二楼拍全景。"],
+["深圳湾公园","南山",["chill","photo"],0,70,9,7,"沿海栈道看对岸香港，冬天还有候鸟。","日落前一小时到，海面会变金色。"],
+["人才公园夜景","南山",["night","photo"],0,50,10,6,"春笋大厦倒映在湖面，深圳夜景的封面图。","无风的晚上倒影最完整。"],
+["莲花山公园","福田",["chill","photo"],0,70,8,6,"登顶俯瞰福田CBD，城市中轴线尽收眼底。","傍晚登顶，看灯光一盏盏亮起来。"],
+["大芬油画村","龙岗",["photo","hidden","chill"],35,80,8,5,"整条街都在画画，可以亲手画一幅带回家。","零基础也能画，预留1小时。"],
+["甘坑古镇","龙岗",["history","photo"],40,90,8,7,"客家古村落，小巷和炮楼很有穿越感。","夜里灯笼亮起后氛围拉满。"],
+["欢乐港湾摩天轮","宝安",["night","photo","chill"],90,70,10,7,"128米海上摩天轮，转一圈看尽海湾夜色。","日落班次最抢手，提前购票。"]]},
+{name:"上海",en:"SHANGHAI",grad:"linear-gradient(125deg,#7c5cff,#ff7ab8 60%,#ff5d47)",tag:"梧桐树影与江风，精致得毫不费力",spots:[
+["武康路","徐汇",["photo","history"],30,70,10,8,"武康大楼、老洋房和梧桐光影，上海的封面街道。","早上9点前人最少。"],
+["安福路","徐汇",["chill","food","photo"],60,70,8,8,"话剧中心、买手店和咖啡馆，文艺青年的客厅。","周末人多，工作日体验翻倍。"],
+["愚园路","长宁",["hidden","photo","food"],50,80,9,6,"低调的老马路，藏着许多宝藏小店和老建筑。","从江苏路站往西慢慢走。"],
+["思南公馆","黄浦",["history","chill"],40,60,8,6,"花园洋房建筑群，石库门与西式别墅混搭。","思南书局值得进去坐坐。"],
+["豫园与城隍庙","黄浦",["history","food","night"],60,90,9,9,"江南园林与小吃王国，夜里灯火像年画。","小吃挑老字号，园林另购票。"],
+["外滩","黄浦",["night","photo"],0,60,10,9,"万国建筑博览群与陆家嘴隔江对望，永恒的经典。","蓝调时刻到，灯亮瞬间最震撼。"],
+["北外滩滨江","虹口",["photo","chill","hidden"],20,60,9,5,"人少版外滩视角，巨型水滴和江景同框。","顺路去看世界会客厅建筑群。"],
+["苏州河畔","静安",["chill","photo","history"],25,70,8,5,"邮政博物馆、四行仓库与河边步道，老上海的另一面。","傍晚沿河散步最舒服。"],
+["1933老场坊","虹口",["photo","hidden","history"],20,60,9,5,"原屠宰场改的混凝土迷宫，工业美学天花板。","楼梯和廊桥是最佳机位。"],
+["陆家嘴滨江步道","浦东",["night","chill"],15,60,9,6,"在三件套脚下散步，江风把城市吹得很温柔。","从东昌路渡口坐轮渡过来只要几块钱。"]]},
+{name:"成都",en:"CHENGDU",grad:"linear-gradient(125deg,#ff9a3c,#ff5d47 55%,#b02a72)",tag:"茶香、火锅与慢生活，巴适得板",spots:[
+["人民公园鹤鸣茶社","青羊",["chill","food","history"],35,90,8,8,"百年茶社喝盖碗茶，掏耳朵看成都人摆龙门阵。","上午去占湖边位置。"],
+["宽窄巷子","青羊",["history","food","photo"],55,80,8,9,"清朝古街，宽巷子看生活窄巷子看情调。","主街人多，支巷小店更值得。"],
+["奎星楼街","青羊",["food","hidden"],60,70,6,7,"本地人排队的美食街，串串冒菜甜水面一条龙。","饭点排队久，错峰来。"],
+["武侯祠与锦里","武侯",["history","photo","food"],50,100,9,8,"三国迷朝圣地，红墙竹影是成都最火机位。","红墙下午光影最好，锦里夜游更美。"],
+["玉林路","武侯",["food","chill","hidden"],55,80,7,6,"赵雷歌里的小酒馆在这，整条街都是市井烟火。","晚上来，感受成都的夜生活。"],
+["望平街","成华",["photo","food","chill"],60,80,9,7,"河边文艺街区，咖啡、买手店和夜市连成一片。","傍晚沿河散步，夜市刚出摊。"],
+["东郊记忆","成华",["photo","hidden"],35,90,9,7,"旧工厂改的音乐文创园，火车头和涂鸦墙超出片。","常有演出和市集，提前看排期。"],
+["太古里与春熙路","锦江",["photo","food"],70,80,9,9,"爬墙熊猫、裸眼3D大屏，成都的时尚心脏。","熊猫屁股机位在IFS楼下。"],
+["浣花溪公园","青羊",["chill","history"],15,70,8,5,"杜甫草堂旁的城市绿肺，梅花和白鹭都很治愈。","和草堂连着逛，半天刚好。"],
+["九眼桥夜景","锦江",["night","food"],65,70,9,7,"安顺廊桥倒映锦江，酒吧街的灯火连成河。","桥上拍夜景，桥下吃夜宵。"]]},
+{name:"杭州",en:"HANGZHOU",grad:"linear-gradient(125deg,#00a99a,#57cc99 55%,#ffc93c)",tag:"湖光、运河与茶香，江南的温柔都在这",spots:[
+["西湖断桥与白堤","西湖",["photo","chill","history"],15,80,10,9,"断桥残雪的传说地，清晨的湖面像水墨画。","日出时分来，人少景美。"],
+["湖滨步行街","上城",["food","photo"],60,70,8,9,"西湖边的城市客厅，音乐喷泉和老字号扎堆。","喷泉场次提前查。"],
+["河坊街与南宋御街","上城",["history","food"],50,90,8,8,"南宋皇城根下的老街，药香与小吃香混在一起。","胡庆余堂值得进去看看。"],
+["小河直街","拱墅",["hidden","photo","chill"],40,80,9,6,"运河边的文艺老街，咖啡馆藏在白墙黛瓦里。","傍晚灯笼亮起时最有氛围。"],
+["桥西历史街区","拱墅",["history","chill"],25,70,8,5,"运河博物馆群，刀剪剑扇伞一次看全。","几个博物馆都免费，预留时间。"],
+["法喜寺","西湖",["photo","chill","hidden"],10,80,9,7,"网红机位背后的清净古寺，黄墙黛瓦很出片。","需预约，山路步行注意防滑。"],
+["满觉陇","西湖",["chill","food","hidden"],45,80,8,5,"桂花季的顶流，山间茶馆与汤屋像动画场景。","非桂花季也清净，适合放空。"],
+["大运河夜游步道","拱墅",["night","chill"],20,60,8,5,"沿运河散步看拱宸桥夜景，老杭州的慢时光。","从拱宸桥往南走，灯光最美。"],
+["钱江新城灯光秀","上城",["night","photo"],0,50,9,7,"城市阳台看对岸灯光秀，现代杭州的排面。","灯光秀场次提前查，别扑空。"],
+["龙井村茶园","西湖",["chill","hidden","photo"],55,90,9,4,"层层叠叠的茶园，坐在茶农家喝一杯明前龙井。","买茶先尝后买，谨防高价。"]]},
+{name:"南京",en:"NANJING",grad:"linear-gradient(125deg,#3348b8,#7c5cff 55%,#ff7ab8)",tag:"六朝烟水气，梧桐与城墙的城市",spots:[
+["颐和路","鼓楼",["photo","history","hidden"],25,70,10,6,"一条颐和路，半部民国史，梧桐光影绝美。","秋天落叶时是颜值巅峰。"],
+["先锋书店五台山店","鼓楼",["chill","photo"],35,70,9,7,"地下车库改的书店，十字架和明信片墙很治愈。","写一张明信片寄给未来的自己。"],
+["鸡鸣寺","玄武",["photo","history"],10,60,9,8,"南朝第一寺，樱花季与城墙同框是南京名片。","樱花季人极多，错峰清晨来。"],
+["明城墙台城段","玄武",["history","photo"],30,70,9,6,"登上600年城墙，看玄武湖与紫金山同框。","傍晚登墙，光线和温度都刚好。"],
+["玄武湖","玄武",["chill","photo"],20,80,8,6,"南京人的后花园，环湖散步看落日沉入湖面。","从玄武门进，沿湖往南走。"],
+["科巷美食街","秦淮",["food","hidden"],45,70,6,7,"南京土著的食堂，鸭血粉丝、牛肉锅贴排长队。","空腹来，一家一家慢慢吃。"],
+["老门东","秦淮",["history","food","photo"],50,90,9,8,"青砖黛瓦的老城南，德云社和小吃都在这。","夜里灯笼亮起，氛围感拉满。"],
+["夫子庙秦淮河","秦淮",["night","history","food"],60,90,9,9,"桨声灯影里的秦淮河，南京夜色的灵魂。","画舫夜游提前购票。"],
+["1912街区","玄武",["night","food","chill"],70,70,8,7,"总统府旁的民国风酒吧街，夜生活从这开始。","适合晚饭后小酌散步。"],
+["中山码头轮渡","鼓楼",["hidden","chill","photo"],5,50,8,4,"几块钱坐轮渡过长江，老南京的浪漫。","日落班次最美，留意末班时间。"]]},
+{name:"北京",en:"BEIJING",grad:"linear-gradient(125deg,#c73e26,#ff5d47 50%,#ffc93c)",tag:"胡同、红墙与晚风，帝都也有松弛面",spots:[
+["故宫角楼","东城",["photo","history"],0,50,10,8,"角楼倒映护城河，北京最经典的免费机位。","日落前到，西北角楼人相对少。"],
+["景山公园","西城",["photo","history"],2,60,10,7,"登上万春亭，故宫全景与中轴线尽收眼底。","晴天来，能见度决定一切。"],
+["五道营胡同","东城",["chill","food","hidden"],55,80,9,6,"雍和宫旁的文艺胡同，咖啡馆和杂货铺一家挨一家。","工作日下午最舒服。"],
+["国子监街","东城",["history","photo"],30,60,9,6,"红墙绿槐的古街，孔庙国子监都在这条街上。","秋天槐花落满地时最美。"],
+["什刹海与烟袋斜街","西城",["chill","food","photo"],50,90,9,8,"湖边散步、胡同小吃、酒吧街，北京的夏夜客厅。","傍晚沿湖走一圈，看晚霞。"],
+["南锣鼓巷","东城",["food","history"],55,80,7,9,"最有名的胡同，支巷里藏着真正的老北京。","别只走主街，钻进雨儿胡同看看。"],
+["杨梅竹斜街","西城",["hidden","photo","chill"],40,70,9,5,"大栅栏旁的文艺斜街，独立书店和咖啡馆扎堆。","人少安静，适合慢慢逛。"],
+["前门大栅栏","西城",["history","food","night"],60,90,8,9,"老字号一条街，铛铛车穿过夜色里的前门。","夜里灯亮后更有老北京味。"],
+["798艺术区","朝阳",["photo","hidden"],35,100,9,6,"包豪斯厂房里的当代艺术，涂鸦墙常换常新。","周一很多画廊闭馆。"],
+["亮马河畔","朝阳",["night","chill","photo"],45,70,9,6,"北京的塞纳河，河边餐厅和灯光步道很chill。","夜里沿河散步，看游船过闸。"]]}
+];
+var VIBES=[
+{id:"photo",name:"📸 文艺出片",desc:"机位优先，朋友圈封面",w:{photo:5,chill:1,history:1}},
+{id:"food",name:"🍜 美食扫街",desc:"空腹出发，吃遍老街",w:{food:6,history:1}},
+{id:"history",name:"🏮 老城故事",desc:"骑楼胡同，慢慢读城",w:{history:6,photo:1,chill:1}},
+{id:"night",name:"🌙 夜景微醺",desc:"灯亮之后，城市换装",w:{night:6,food:2,photo:1}},
+{id:"chill",name:"🌿 放空治愈",desc:"公园湖边，什么都不想",w:{chill:6,photo:1,hidden:1}},
+{id:"hidden",name:"🗝 小众避人",desc:"本地人才知道的角落",w:{hidden:6,chill:2,photo:1}}
+];
+var state={city:0,vibe:"photo",n:5,budget:200,avoid:false,route:[],locks:{},seed:1,title:"",sub:""};
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
+function vibe(){return VIBES.filter(function(v){return v.id===state.vibe})[0]}
+function scoreSpot(s){
+  var v=vibe(),sc=Math.random()*2.2;
+  s[2].forEach(function(c){sc+=(v.w[c]||0)});
+  sc+=s[5]*0.28;
+  if(state.avoid)sc-=s[6]*0.75; else sc-=s[6]*0.12;
+  var perSpot=state.budget/state.n;
+  if(s[3]>perSpot*1.2)sc-=(s[3]-perSpot*1.2)/7;
+  if($("whoSel").value==="带爸妈"||$("whoSel").value==="带娃")sc+=(s[2].indexOf("chill")>=0?1.6:0)-s[6]*0.18;
+  if($("whoSel").value==="和对象约会")sc+=(s[2].indexOf("photo")>=0?1:0)+(s[2].indexOf("night")>=0?0.8:0);
+  return sc;
+}
+function pickStops(){
+  var city=CITIES[state.city];
+  var lockedNames=Object.keys(state.locks).filter(function(k){return state.locks[k]});
+  var ranked=city.spots.map(function(s,i){return{s:s,i:i,sc:scoreSpot(s)}}).sort(function(a,b){return b.sc-a.sc});
+  var chosen=[];
+  lockedNames.forEach(function(name){
+    var f=city.spots.filter(function(s){return s[0]===name})[0];
+    if(f&&chosen.indexOf(f)<0)chosen.push(f);
+  });
+  for(var k=0;k<ranked.length&&chosen.length<state.n;k++){
+    if(chosen.indexOf(ranked[k].s)<0)chosen.push(ranked[k].s);
+  }
+  chosen=chosen.slice(0,state.n);
+  /* 预算硬约束：超支就把最贵的未锁定站换成更便宜的备选 */
+  function total(list){return list.reduce(function(a,s){return a+s[3]},0)+list.length*7}
+  for(var guard=0;guard<12&&total(chosen)>state.budget;guard++){
+    var expIdx=-1,expCost=-1;
+    chosen.forEach(function(s,i){if(!state.locks[s[0]]&&s[3]>expCost){expCost=s[3];expIdx=i}});
+    if(expIdx<0)break;
+    var used=chosen.map(function(s){return s[0]});
+    var cheaper=city.spots.filter(function(s){return used.indexOf(s[0])<0&&s[3]<expCost})
+      .map(function(s){return{s:s,sc:scoreSpot(s)}}).sort(function(a,b){return b.sc-a.sc});
+    if(!cheaper.length)break;
+    chosen[expIdx]=cheaper[0].s;
+  }
+  chosen.sort(function(a,b){return city.spots.indexOf(a)-city.spots.indexOf(b)});
+  return chosen;
+}
+function fmtTime(mins){var h=Math.floor(mins/60)%24,m=mins%60;return (h<10?"0":"")+h+":"+(m<10?"0":"")+m}
+function routeStats(){
+  var cost=0,photo=0,crowd=0;
+  state.route.forEach(function(s){cost+=s[3];photo+=s[5];crowd+=s[6]});
+  var transport=Math.round(state.route.length*7);
+  var walk=(state.route.length*0.85+ (state.n-4)*0.5).toFixed(1);
+  return{cost:cost+transport,spotCost:cost,transport:transport,photo:(photo/state.route.length).toFixed(1),crowd:(crowd/state.route.length).toFixed(1),walk:walk};
+}
+function makeTitle(){
+  var city=CITIES[state.city],v=vibe();
+  var names={photo:"出片漫游",food:"扫街吃货线",history:"老城读城线",night:"夜游灯火线",chill:"放空治愈线",hidden:"小众秘境线"};
+  state.title=city.name+" · "+names[v.id];
+  state.sub=city.tag+"。"+$("whoSel").value+"，"+state.n+" 站慢慢走，预算人均约 ¥"+routeStats().cost+"（估算）。";
+}
+function render(){
+  var city=CITIES[state.city],st=routeStats();
+  $("routeHead").style.background=city.grad;
+  $("routeKicker").textContent="WALKPOP · "+city.en+" · 元旦漫游";
+  $("routeTitle").textContent=state.title;
+  $("routeSub").textContent=state.sub;
+  $("stPhoto").textContent=st.photo;$("stWalk").textContent=st.walk;
+  $("stCost").textContent="¥"+st.cost;$("stCrowd").textContent=st.crowd;
+  var start=parseInt($("startSel").value,10)*60,cur=start,html="";
+  state.route.forEach(function(s,idx){
+    if(idx>0)html+='<div class="walkline">↓ 步行/短途交通约 20–30 分钟</div>';
+    var locked=!!state.locks[s[0]];
+    html+='<div class="stop pop'+(locked?" locked":"")+'" style="animation-delay:'+(idx*70)+'ms"><div class="num">'+(idx+1)+'</div><div class="stopbody">'
+      +'<div class="stophead"><span class="time">'+fmtTime(cur)+'</span><span class="stopname">'+esc(s[0])+'</span><span class="area">'+esc(s[1])+'</span></div>'
+      +'<div class="tags">'+s[2].map(function(c){return '<span class="tag '+c+'">'+CATS[c]+'</span>'}).join("")+'</div>'
+      +'<p class="stopdesc">'+esc(s[7])+'</p><div class="tip">✦ '+esc(s[8])+'</div>'
+      +'<div class="stopfoot"><span>停留约 '+s[4]+' 分钟</span><span>人均约 ¥'+s[3]+'</span><span>出片 '+s[5]+'/10</span><span class="sp"></span>'
+      +'<button class="minibtn'+(locked?" on":"")+'" data-lock="'+esc(s[0])+'">'+(locked?"🔒 已锁定":"锁定")+'</button>'
+      +'<button class="minibtn" data-swap="'+idx+'">换一个</button></div></div></div>';
+    cur+=s[4]+25;
+  });
+  $("timeline").innerHTML=html;
+  var food=0,other=0;
+  state.route.forEach(function(s){if(s[2].indexOf("food")>=0)food+=s[3];else other+=s[3]});
+  var rows=[["吃喝",food,"#ff5d47"],["门票/体验",other,"#7c5cff"],["市内交通预留",st.transport,"#00a99a"]];
+  var max=Math.max.apply(null,rows.map(function(r){return r[1]}).concat([1]));
+  $("budgetBars").innerHTML=rows.map(function(r){
+    return '<div class="bbar"><span>'+r[0]+'</span><div class="track"><div class="fill" style="width:'+Math.round(r[1]/max*100)+'%;background:'+r[2]+'"></div></div><span>¥'+r[1]+'</span></div>';
+  }).join("")+'<p class="sub" style="margin:8px 0 0">合计人均约 ¥'+st.cost+'，预算上限 ¥'+state.budget+(st.cost<=state.budget?"，在预算内 ✓":"，略超预算，可换掉高消费站或调高上限")+'。均为估算。</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lock]"),function(b){
+    b.onclick=function(){var n=b.getAttribute("data-lock");state.locks[n]=!state.locks[n];render();toast(state.locks[n]?"已锁定「"+n+"」，重新生成也不会换掉":"已解锁「"+n+"」")};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-swap]"),function(b){
+    b.onclick=function(){
+      var idx=parseInt(b.getAttribute("data-swap"),10),old=state.route[idx];
+      if(state.locks[old[0]]){toast("这站已锁定，先解锁再换");return}
+      var used=state.route.map(function(s){return s[0]});
+      var cand=CITIES[state.city].spots.filter(function(s){return used.indexOf(s[0])<0})
+        .map(function(s){return{s:s,sc:scoreSpot(s)}}).sort(function(a,b2){return b2.sc-a.sc});
+      if(!cand.length){toast("这座城的备选站都用完了");return}
+      state.route[idx]=cand[0].s;makeTitle();render();toast("已换成「"+cand[0].s[0]+"」");
+    };
+  });
+}
+function generate(keepLocks){
+  if(!keepLocks)state.locks={};
+  state.route=pickStops();makeTitle();render();
+}
+/* controls */
+function buildControls(){
+  $("cityPills").innerHTML=CITIES.map(function(c,i){return '<button data-city="'+i+'" class="'+(i===state.city?"sel":"")+'">'+c.name+'</button>'}).join("");
+  Array.prototype.forEach.call($("cityPills").children,function(b){
+    b.onclick=function(){state.city=parseInt(b.getAttribute("data-city"),10);state.locks={};buildControls();generate(false)};
+  });
+  $("vibeBox").innerHTML=VIBES.map(function(v){return '<button data-vibe="'+v.id+'" class="'+(v.id===state.vibe?"sel":"")+'"><b>'+v.name+'</b><span>'+v.desc+'</span></button>'}).join("");
+  Array.prototype.forEach.call($("vibeBox").children,function(b){
+    b.onclick=function(){state.vibe=b.getAttribute("data-vibe");buildControls();generate(true)};
+  });
+}
+Array.prototype.forEach.call($("durSeg").children,function(b){
+  b.onclick=function(){
+    Array.prototype.forEach.call($("durSeg").children,function(x){x.classList.remove("sel")});
+    b.classList.add("sel");state.n=parseInt(b.getAttribute("data-n"),10);generate(true);
+  };
+});
+$("budgetRange").oninput=function(){state.budget=parseInt(this.value,10);$("budgetVal").textContent="¥"+state.budget};
+$("budgetRange").onchange=function(){generate(true)};
+$("startSel").onchange=function(){render()};
+$("whoSel").onchange=function(){generate(true)};
+$("crowdBtn").onclick=function(){state.avoid=!state.avoid;this.classList.toggle("on",state.avoid);generate(true);toast(state.avoid?"已开启避开人挤人":"已关闭避人模式")};
+$("genBtn").onclick=function(){generate(true);toast("新路线生成好了，锁定喜欢的站再生成也不会丢")};
+$("diceBtn").onclick=function(){
+  state.city=Math.floor(Math.random()*CITIES.length);
+  state.vibe=VIBES[Math.floor(Math.random()*VIBES.length)].id;
+  state.locks={};buildControls();generate(false);
+  toast("随机到了 "+CITIES[state.city].name+" · "+vibe().name);
+};
+var EXAMPLES=[
+ {city:0,vibe:"history",n:5,start:"10",who:"和朋友",budget:150,avoid:false},
+ {city:1,vibe:"food",n:5,start:"10",who:"和朋友",budget:200,avoid:false},
+ {city:4,vibe:"night",n:5,start:"15",who:"和对象约会",budget:250,avoid:true}
+];
+Array.prototype.forEach.call(document.querySelectorAll("[data-ex]"),function(b){
+  b.onclick=function(){
+    var e=EXAMPLES[parseInt(b.getAttribute("data-ex"),10)];
+    state.city=e.city;state.vibe=e.vibe;state.n=e.n;state.budget=e.budget;state.avoid=e.avoid;state.locks={};
+    $("startSel").value=e.start;$("whoSel").value=e.who;
+    $("budgetRange").value=e.budget;$("budgetVal").textContent="¥"+e.budget;
+    $("crowdBtn").classList.toggle("on",e.avoid);
+    Array.prototype.forEach.call($("durSeg").children,function(x){x.classList.toggle("sel",parseInt(x.getAttribute("data-n"),10)===e.n)});
+    buildControls();generate(false);
+    document.querySelector(".routecard").scrollIntoView({behavior:"smooth",block:"start"});
+    toast("示例路线已生成（站点为真实地点，花费为估算）");
+  };
+});
+/* copy + export */
+function shareText(){
+  var st=routeStats(),city=CITIES[state.city];
+  var lines=["元旦 CityWalk｜"+state.title,"",city.tag,""];
+  var cur=parseInt($("startSel").value,10)*60;
+  state.route.forEach(function(s,i){lines.push((i+1)+". "+fmtTime(cur)+" "+s[0]+"（"+s[1]+"）— "+s[7]);cur+=s[4]+25});
+  lines.push("","预计步行 "+st.walk+"km · 人均约 ¥"+st.cost+"（估算）· 出片指数 "+st.photo+"/10");
+  lines.push("路线由 WalkPop 城市漫游局生成，出发前记得核对营业时间～");
+  lines.push("#CityWalk #"+city.name+"漫游 #元旦去哪玩 #城市漫游");
+  return lines.join("\n");
+}
+$("copyBtn").onclick=function(){
+  var txt=shareText();
+  function done(){toast("小红书文案已复制，去粘贴发布吧")}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback()})}else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast("复制失败，请长按手动复制")}ta.remove()}
+};
+$("exportBtn").onclick=function(){
+  var W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var ctx=cv.getContext("2d"),city=CITIES[state.city],st=routeStats();
+  var grads={"东莞":["#ff5d47","#ffc93c"],"广州":["#ff5d47","#7c5cff"],"深圳":["#00a99a","#7c5cff"],"上海":["#7c5cff","#ff5d47"],"成都":["#ff9a3c","#b02a72"],"杭州":["#00a99a","#ffc93c"],"南京":["#3348b8","#ff7ab8"],"北京":["#c73e26","#ffc93c"]};
+  var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,grads[city.name][0]);g.addColorStop(1,grads[city.name][1]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,.16)";
+  for(var x=40;x<W;x+=56)for(var y=40;y<H;y+=56){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}
+  ctx.fillStyle="#fff";ctx.font="900 34px sans-serif";ctx.fillText("WALKPOP · "+city.en+" · 元旦漫游",64,96);
+  ctx.font="950 76px sans-serif";ctx.fillText(state.title,64,190);
+  ctx.font="700 34px sans-serif";ctx.globalAlpha=.95;
+  wrapText(ctx,city.tag,64,252,W-128,46,2);ctx.globalAlpha=1;
+  /* stats pill */
+  roundRect(ctx,64,360,W-128,108,28);ctx.fillStyle="rgba(255,255,255,.22)";ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="950 42px sans-serif";
+  ctx.fillText("出片 "+st.photo+"  ·  步行 "+st.walk+"km  ·  人均 ¥"+st.cost,96,428);
+  /* stops card */
+  roundRect(ctx,64,508,W-128,668,36);ctx.fillStyle="#fffdf8";ctx.fill();
+  var cur=parseInt($("startSel").value,10)*60,yy=508;
+  state.route.forEach(function(s,i){
+    var rowH=668/state.route.length,cy=yy+rowH*i+rowH/2;
+    ctx.beginPath();ctx.arc(140,cy,34,0,7);ctx.fillStyle=["#ff5d47","#00a99a","#7c5cff"][i%3];ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="950 36px sans-serif";ctx.textAlign="center";ctx.fillText(String(i+1),140,cy+13);ctx.textAlign="left";
+    ctx.fillStyle="#ff5d47";ctx.font="950 32px sans-serif";ctx.fillText(fmtTime(cur),204,cy-8);
+    ctx.fillStyle="#211d33";ctx.font="950 42px sans-serif";ctx.fillText(s[0],330,cy-8);
+    ctx.fillStyle="#6f6a85";ctx.font="700 29px sans-serif";
+    ctx.fillText(s[1]+" · 停留约"+s[4]+"分钟 · 人均约¥"+s[3],204,cy+42);
+    if(i<state.route.length-1){ctx.strokeStyle="#e5cfa8";ctx.lineWidth=4;ctx.setLineDash([2,12]);ctx.beginPath();ctx.moveTo(140,cy+38);ctx.lineTo(140,cy+rowH-38);ctx.stroke();ctx.setLineDash([])}
+    cur+=s[4]+25;
+  });
+  ctx.fillStyle="#fff";ctx.font="900 36px sans-serif";ctx.fillText("WalkPop 城市漫游局 · 30 秒拼一条 CityWalk",64,1264);
+  ctx.font="700 28px sans-serif";ctx.globalAlpha=.9;ctx.fillText("花费为估算，出发前请核对营业时间",64,1312);ctx.globalAlpha=1;
+  var a=document.createElement("a");a.download="walkpop-"+city.en.toLowerCase()+"-route.png";a.href=cv.toDataURL("image/png");a.click();
+  toast("海报已导出（1080×1350），发朋友圈/小红书正好");
+};
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function wrapText(ctx,text,x,y,maxW,lh,maxLines){
+  var line="",lines=0;
+  for(var i=0;i<text.length;i++){
+    if(ctx.measureText(line+text[i]).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;lines++;line="";if(lines>=maxLines-1){ctx.fillText(text.slice(i),x,y);return}}
+    line+=text[i];
+  }
+  if(line)ctx.fillText(line,x,y);
+}
+/* saved */
+var KEY="walkpop_routes_v1";
+function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+function storeSaved(list){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+$("saveBtn").onclick=function(){
+  var list=loadSaved(),st=routeStats();
+  list.unshift({id:Date.now(),city:state.city,vibe:state.vibe,n:state.n,budget:state.budget,avoid:state.avoid,
+    start:$("startSel").value,who:$("whoSel").value,title:state.title,
+    stops:state.route.map(function(s){return s[0]}),cost:st.cost,walk:st.walk,photo:st.photo});
+  storeSaved(list);renderSaved();toast("已保存到「我的路线收藏」");
+};
+function renderSaved(){
+  var list=loadSaved(),q=($("searchInput").value||"").trim();
+  $("savedChip").textContent="我的路线 "+list.length;
+  var cities={};list.forEach(function(r){cities[CITIES[r.city].name]=1});
+  $("savedStats").textContent=list.length?("已收藏 "+list.length+" 条路线，覆盖 "+Object.keys(cities).length+" 座城市。点「载入」可继续改。"):"还没保存过路线。生成一条顺眼的，点「保存这条路线」。";
+  var shown=list.filter(function(r){return !q||(r.title+" "+r.stops.join(" ")).indexOf(q)>=0});
+  $("savedGrid").innerHTML=shown.length?shown.map(function(r){
+    return '<div class="saved"><b>'+esc(r.title)+'</b><p>'+esc(r.stops.join(" → "))+'<br>人均约 ¥'+r.cost+' · 步行 '+r.walk+'km · 出片 '+r.photo+'/10</p>'
+      +'<div class="ops"><button class="minibtn" data-load="'+r.id+'">载入</button><button class="minibtn" data-del="'+r.id+'">删除</button></div></div>';
+  }).join(""):'<div class="empty">'+(list.length?"没有匹配的路线，换个关键词试试。":"收藏夹还是空的。<br>先生成一条路线，再点「保存这条路线」。")+'</div>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-load]"),function(b){
+    b.onclick=function(){
+      var r=loadSaved().filter(function(x){return String(x.id)===b.getAttribute("data-load")})[0];if(!r)return;
+      state.city=r.city;state.vibe=r.vibe;state.n=r.n;state.budget=r.budget;state.avoid=r.avoid;state.locks={};
+      $("startSel").value=r.start;$("whoSel").value=r.who;$("budgetRange").value=r.budget;$("budgetVal").textContent="¥"+r.budget;
+      $("crowdBtn").classList.toggle("on",r.avoid);
+      Array.prototype.forEach.call($("durSeg").children,function(x){x.classList.toggle("sel",parseInt(x.getAttribute("data-n"),10)===r.n)});
+      state.route=r.stops.map(function(name){return CITIES[r.city].spots.filter(function(s){return s[0]===name})[0]}).filter(Boolean);
+      buildControls();makeTitle();render();
+      document.querySelector(".routecard").scrollIntoView({behavior:"smooth"});
+      toast("已载入「"+r.title+"」");
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"),function(b){
+    b.onclick=function(){storeSaved(loadSaved().filter(function(x){return String(x.id)!==b.getAttribute("data-del")}));renderSaved();toast("已删除这条收藏")};
+  });
+}
+$("searchInput").oninput=renderSaved;
+$("proBtn").onclick=function(){toast("收到表态！Pro 还在规划中，免费版先走起来 🚶")};
+/* smooth + fps */
+var smooth=false;
+$("smoothBtn").onclick=function(){setSmooth(!smooth,true)};
+function setSmooth(on,announce){
+  smooth=on;document.body.classList.toggle("smooth",on);$("smoothBtn").classList.toggle("on",on);
+  if(announce)toast(on?"流畅模式已开：关动画，低配也顺":"流畅模式已关：动画回来啦");
+}
+var frames=0,lastT=performance.now(),fpsSamples=[];
+function fpsLoop(t){
+  frames++;
+  if(t-lastT>=1000){
+    var fps=Math.round(frames*1000/(t-lastT));frames=0;lastT=t;
+    $("fpsChip").textContent="FPS "+fps;
+    fpsSamples.push(fps);if(fpsSamples.length>6)fpsSamples.shift();
+    if(fpsSamples.length>=4&&!smooth){
+      var avg=fpsSamples.reduce(function(a,b){return a+b},0)/fpsSamples.length;
+      if(avg<26){setSmooth(true,false);toast("检测到帧率偏低，已自动开启流畅模式")}
+    }
+  }
+  requestAnimationFrame(fpsLoop);
+}
+document.addEventListener("visibilitychange",function(){lastT=performance.now();frames=0});
+buildControls();generate(false);renderSaved();requestAnimationFrame(fpsLoop);
+</script>
+</body>
+</html>
